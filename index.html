@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ChronoRail — Medieval India (712–1707 CE)</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #131a27;
+    --panel-2: #192234;
+    --border: #25324a;
+    --text: #e9eef7;
+    --muted: #8ea0be;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --green: #22c55e;
+    --grey: #64748b;
+    --accent: #38bdf8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    position: relative;
+  }
+
+  /* Header & Breadcrumbs */
+  header {
+    padding: 10px 14px;
+    background: rgba(19, 26, 39, 0.92);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 20;
+  }
+
+  .title-wrap { min-width: 0; }
+  .app-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+  .breadcrumbs {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+  .breadcrumbs button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+    padding: 0;
+  }
+  .breadcrumbs button:hover { color: var(--text); }
+  .breadcrumbs .current { color: var(--text); font-weight: 600; }
+
+  .progress-pill {
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .progress-pill strong { color: var(--green); }
+
+  /* Main Swipe Stage */
+  main#swipeArea {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 16px 84px;
+    touch-action: none;
+    overflow: hidden;
+  }
+
+  /* Parent connector pill */
+  .parent-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 6px;
+    opacity: 0.9;
+  }
+  .parent-link button {
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .stem-v {
+    width: 2px;
+    height: 14px;
+    background: linear-gradient(180deg, var(--border), var(--cyan));
+  }
+  .stem-v.amber {
+    background: linear-gradient(180deg, var(--amber), var(--border));
+  }
+
+  /* Horizontal Rail Wrapper */
+  .rail-row {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: relative;
+  }
+  .rail-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--border) 15%, var(--cyan) 50%, var(--border) 85%, transparent);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .sibling-peek {
+    width: 58px;
+    min-width: 58px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    background: rgba(19, 26, 39, 0.72);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 10px;
+    text-align: center;
+    cursor: pointer;
+    z-index: 1;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .sibling-peek:hover { border-color: var(--cyan); color: var(--text); }
+  .sibling-peek.empty { opacity: 0.18; pointer-events: none; }
+  .sibling-peek .yr { font-weight: 700; color: var(--text); font-size: 10px; }
+  .sibling-peek .nm {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+
+  /* Active Node Card */
+  .card {
+    flex: 1;
+    max-width: 480px;
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    padding: 16px 16px 14px;
+    z-index: 2;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
+    transition: border-color 0.2s, transform 0.18s;
+  }
+  .card.status-unseen { border-color: #334155; }
+  .card.status-shaky { border-color: rgba(245, 158, 11, 0.7); }
+  .card.status-locked { border-color: rgba(34, 197, 94, 0.7); }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .year-badge {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: var(--cyan);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .era-tag {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card h1 {
+    font-size: 20px;
+    line-height: 1.25;
+    margin-bottom: 4px;
+  }
+  .card .prompt {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .card .notes {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #dbe6f5;
+    background: rgba(11, 15, 23, 0.55);
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 10px 12px;
+    max-height: 29dvh;
+    overflow-y: auto;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: pan-y;
+  }
+  .card .notes ul { padding-left: 16px; }
+  .card .notes li { margin-bottom: 4px; }
+  .card .notes li:last-child { margin-bottom: 0; }
+
+  /* Mastery buttons */
+  .mastery-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .m-btn {
+    flex: 1;
+    padding: 7px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .m-btn.active.unseen { background: rgba(100,116,139,0.28); border-color: var(--grey); color: #e2e8f0; }
+  .m-btn.active.shaky { background: rgba(245,158,11,0.22); border-color: var(--amber); color: #fde68a; }
+  .m-btn.active.locked { background: rgba(34,197,94,0.22); border-color: var(--green); color: #bbf7d0; }
+
+  /* Child Branch Tree below card */
+  .children-tree {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 2px;
+    max-width: 560px;
+    width: 100%;
+    z-index: 2;
+  }
+  .branch-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    padding-top: 8px;
+    border-top: 2px solid var(--border);
+    position: relative;
+  }
+  .b-chip {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .b-chip:hover { border-color: var(--cyan); }
+  .b-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--grey); flex-shrink: 0; }
+  .b-dot.shaky { background: var(--amber); }
+  .b-dot.locked { background: var(--green); }
+
+  .hint-line {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    opacity: 0.78;
+    text-align: center;
+  }
+
+  /* Corner Mini-Map */
+  .minimap {
+    position: fixed;
+    right: 12px;
+    top: 60px;
+    width: 132px;
+    background: rgba(15, 22, 34, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 8px 8px;
+    cursor: pointer;
+    z-index: 25;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  .mm-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 9.5px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    gap: 4px;
+  }
+  .depth-badge {
+    font-size: 8.5px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 999px;
+    letter-spacing: 0.3px;
+  }
+  .depth-badge.main { background: rgba(56,189,248,0.18); color: var(--cyan); border: 1px solid rgba(56,189,248,0.4); }
+  .depth-badge.sub { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.5); }
+
+  .mm-rail {
+    position: relative;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+  }
+  .mm-rail::before {
+    content: "";
+    position: absolute;
+    left: 2px; right: 2px;
+    top: 10px;
+    height: 2px;
+    background: var(--border);
+  }
+  .mm-dot {
+    position: relative;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--grey);
+    margin-top: -10px;
+    z-index: 2;
+  }
+  .mm-dot.shaky { background: var(--amber); }
+  .mm-dot.locked { background: var(--green); }
+  .mm-dot.active {
+    box-shadow: 0 0 0 3px rgba(56,189,248,0.35), 0 0 8px var(--cyan);
+    transform: scale(1.25);
+  }
+  .mm-dot.active-sub::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 7px;
+    transform: translateX(-50%);
+    width: 2px;
+    height: 11px;
+    background: var(--amber);
+    box-shadow: 0 0 6px var(--amber);
+  }
+  .mm-dot.active-sub::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 17px;
+    transform: translateX(-50%);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.35), 0 0 8px var(--amber);
+  }
+
+  /* Bottom Controls */
+  .bottom-bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(19, 26, 39, 0.96);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 30;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 11px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .nav-btn:disabled { opacity: 0.35; }
+  .wheel-btn {
+    width: 58px;
+    height: 46px;
+    border-radius: 999px;
+    border: 1.5px solid var(--cyan);
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--cyan);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(56,189,248,0.22);
+  }
+
+  /* Expanded Mini-Map Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 14, 0.86);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 680px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    max-height: 86dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .modal-head h2 { font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .close-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .era-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .era-chip {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .era-chip:hover { color: var(--text); border-color: var(--cyan); }
+
+  .search-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 13px;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--cyan); }
+
+  .scrub-track {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 12px 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg);
+    touch-action: pan-x;
+  }
+  .scrub-node {
+    min-width: 116px;
+    padding: 8px;
+    border-radius: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .scrub-node.active { border-color: var(--cyan); box-shadow: 0 0 12px rgba(56,189,248,0.28); }
+  .scrub-node .sy { font-size: 11px; font-weight: 800; color: var(--cyan); }
+  .scrub-node .st { font-size: 12px; font-weight: 600; margin-top: 2px; }
+  .scrub-node .sm { font-size: 10px; color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 5px; }
+
+  .search-results {
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sr-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+  .sr-item:hover { border-color: var(--cyan); }
+  .sr-path { font-size: 10.5px; color: var(--muted); }
+
+  /* Fixed Center Kando-style Radial Wheel */
+  .wheel-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 14, 0.72);
+    backdrop-filter: blur(4px);
+    display: none;
+    z-index: 80;
+    touch-action: none;
+  }
+  .wheel-overlay.open { display: block; }
+  .wheel-svg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .wheel-hub {
+    position: fixed;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 74px; height: 74px;
+    border-radius: 50%;
+    background: #0f172a;
+    border: 2px solid var(--cyan);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    font-size: 10px;
+    font-weight: 800;
+    text-align: center;
+    padding: 4px;
+    box-shadow: 0 0 28px rgba(56,189,248,0.35);
+    pointer-events: none;
+  }
+  .wheel-slice {
+    position: fixed;
+    transform: translate(-50%, -50%);
+    min-width: 96px;
+    max-width: 132px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-align: center;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.1s, background 0.1s;
+  }
+  .wheel-slice.active {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.22);
+    transform: translate(-50%, -50%) scale(1.1);
+    box-shadow: 0 0 22px rgba(56,189,248,0.45);
+  }
+  .wheel-slice.back { border-color: rgba(245,158,11,0.55); color: #fde68a; }
+  .wheel-slice.back.active { background: rgba(245,158,11,0.28); border-color: var(--amber); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-wrap">
+      <div class="app-title">ChronoRail • Medieval India</div>
+      <div class="breadcrumbs" id="breadcrumbs"></div>
+    </div>
+    <div class="progress-pill" id="progressPill"><strong>0</strong> / 0 locked</div>
+  </header>
+
+  <main id="swipeArea">
+    <div class="parent-link" id="parentLink" style="display:none;">
+      <button id="btnParentTop">↑ Back to Parent</button>
+      <div class="stem-v amber"></div>
+    </div>
+
+    <div class="rail-row">
+      <div class="rail-line"></div>
+      <div class="sibling-peek" id="prevPeek"></div>
+      <div class="card status-unseen" id="nodeCard">
+        <div class="card-top">
+          <span class="year-badge" id="cardYear"></span>
+          <span class="era-tag" id="cardEra"></span>
+        </div>
+        <h1 id="cardTitle"></h1>
+        <div class="prompt" id="cardPrompt"></div>
+        <div class="notes" id="cardNotes"></div>
+        <div class="mastery-row">
+          <button class="m-btn unseen" data-status="unseen">Grey • Unseen</button>
+          <button class="m-btn shaky" data-status="shaky">Amber • Shaky</button>
+          <button class="m-btn locked" data-status="locked">Green • Locked</button>
+        </div>
+      </div>
+      <div class="sibling-peek" id="nextPeek"></div>
+    </div>
+
+    <div class="children-tree" id="childrenTree" style="display:none;">
+      <div class="stem-v"></div>
+      <div class="branch-chips" id="branchChips"></div>
+    </div>
+
+    <div class="hint-line">Swipe ← / → along rail • Hold anywhere for Radial Wheel • Tap mini-map to jump</div>
+  </main>
+
+  <!-- Corner Mini-Map -->
+  <div class="minimap" id="miniMap" title="Tap to expand map">
+    <div class="mm-top">
+      <span>712–1707 CE</span>
+      <span class="depth-badge main" id="mmDepthBadge">MAIN</span>
+    </div>
+    <div class="mm-rail" id="mmRail"></div>
+  </div>
+
+  <!-- Bottom Bar -->
+  <div class="bottom-bar">
+    <button class="nav-btn" id="btnPrev">← Prev</button>
+    <button class="wheel-btn" id="btnWheel">◎</button>
+    <button class="nav-btn" id="btnNext">Next →</button>
+  </div>
+</div>
+
+<!-- Expanded Mini-Map Modal -->
+<div class="modal-backdrop" id="mapModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Timeline Map <span class="depth-badge main" id="modalDepthBadge">MAIN</span></h2>
+      <button class="close-btn" id="btnCloseMap">Close</button>
+    </div>
+    <div class="era-chips" id="eraChips"></div>
+    <input type="text" class="search-input" id="searchInput" placeholder="Jump by year or keyword (e.g. 1526, Panipat, Shivaji, Akbar)..." />
+    <div class="scrub-track" id="scrubTrack"></div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<!-- Fixed Dead-Center Kando-Style Radial Wheel -->
+<div class="wheel-overlay" id="wheelOverlay">
+  <svg class="wheel-svg" id="wheelSvg"></svg>
+  <div class="wheel-hub" id="wheelHub">Drag to<br>Select</div>
+  <div id="wheelSlices"></div>
+</div>
+
+<script>
+const CHRONO_DATA = [
+  {
+    id: "early-invasions",
+    year: "712–1192",
+    title: "Early Invasions & Rajputs",
+    era: "Early Medieval",
+    eraKey: "early",
+    prompt: "Arab conquest of Sindh, Ghazni, Ghori & Rajput resistance",
+    notes: "<ul><li><strong>712 CE:</strong> Muhammad bin Qasim invaded Sindh (defeated Raja Dahir).</li><li><strong>1000–1027 CE:</strong> Mahmud of Ghazni raided India 17 times; Somnath raid in 1025.</li><li><strong>1191 / 1192:</strong> 1st & 2nd Battles of Tarain between Prithviraj Chauhan and Muhammad Ghori.</li></ul>",
+    children: [
+      { id: "qasim-712", year: "712 CE", title: "Muhammad bin Qasim", era: "Early Medieval", prompt: "First Arab invasion of India", notes: "<ul><li>Conquered Sindh & Multan; defeated King <strong>Dahir</strong> (Chachnama records the event).</li><li>Introduced <strong>Jizya</strong> tax on non-Muslims in Sindh for the first time.</li></ul>" },
+      { id: "ghazni-1025", year: "1025 CE", title: "Mahmud of Ghazni", era: "Early Medieval", prompt: "17 invasions & court scholars", notes: "<ul><li>Famous raid on <strong>Somnath Temple</strong> (Gujarat) in 1025 CE.</li><li>Patronized <strong>Al-Biruni</strong> (<em>Kitab-ul-Hind</em>) and <strong>Firdausi</strong> (<em>Shahnameh</em>).</li></ul>" },
+      { id: "tarain-1192", year: "1191–94", title: "Muhammad Ghori", era: "Early Medieval", prompt: "Battles of Tarain & Chandawar", notes: "<ul><li><strong>1191:</strong> 1st Tarain — Prithviraj Chauhan defeated Ghori.</li><li><strong>1192:</strong> 2nd Tarain — Ghori defeated Prithviraj; laid foundation of Turkish rule.</li><li><strong>1194:</strong> Battle of Chandawar — defeated Jaichand of Kannauj.</li></ul>" }
+    ]
+  },
+  {
+    id: "imperial-cholas",
+    year: "850–1279",
+    title: "Imperial Cholas",
+    era: "South India",
+    eraKey: "south",
+    prompt: "Local self-government, naval power & Dravidian architecture",
+    notes: "<ul><li>Founded by <strong>Vijayalaya</strong> (capital: Thanjavur).</li><li>Famous for village administration (<strong>Uttaramerur inscription</strong>).</li><li>Strong navy dominating Bay of Bengal & Southeast Asia.</li></ul>",
+    children: [
+      { id: "rajaraja-1", year: "985–1014", title: "Rajaraja Chola I", era: "Imperial Cholas", prompt: "Brihadisvara Temple & naval expansion", notes: "<ul><li>Built the <strong>Brihadisvara Temple</strong> (Rajarajesvara) at Thanjavur.</li><li>Conquered northern Sri Lanka and Maldives.</li></ul>" },
+      { id: "rajendra-1", year: "1014–1044", title: "Rajendra Chola I", era: "Imperial Cholas", prompt: "Gangaikonda Cholapuram & Srivijaya expedition", notes: "<ul><li>Marched up to the Ganga and founded <strong>Gangaikonda Cholapuram</strong>.</li><li>Led successful overseas naval expedition against the <strong>Srivijaya Empire</strong>.</li></ul>" }
+    ]
+  },
+  {
+    id: "slave-dynasty",
+    year: "1206–1290",
+    title: "Slave (Mamluk) Dynasty",
+    era: "Delhi Sultanate",
+    eraKey: "sultanate",
+    prompt: "Foundation of Delhi Sultanate (Qutb-ud-din Aibak → Balban)",
+    notes: "<ul><li>First dynasty of the Delhi Sultanate.</li><li>Key rulers: <strong>Aibak</strong>, <strong>Iltutmish</strong>, <strong>Razia Sultan</strong>, and <strong>Balban</strong>.</li></ul>",
+    children: [
+      { id: "aibak", year: "1206–1210", title: "Qutb-ud-din Aibak", era: "Slave Dynasty", prompt: "Lakh Baksh & Qutub Minar", notes: "<ul><li>Known as <em>Lakh Baksh</em> (giver of lakhs); capital initially at Lahore.</li><li>Started construction of <strong>Qutub Minar</strong> and built <strong>Quwwat-ul-Islam</strong> mosque & <strong>Adhai Din Ka Jhonpra</strong>.</li></ul>" },
+      { id: "iltutmish", year: "1211–1236", title: "Iltutmish", era: "Slave Dynasty", prompt: "Real founder of Delhi Sultanate", notes: "<ul><li>Shifted capital to Delhi; introduced silver <strong>Tanka</strong> & copper <strong>Jital</strong>.</li><li>Organized <strong>Iqta system</strong> and <em>Turkan-i-Chahalgani</em> (The Forty).</li><li>Completed Qutub Minar construction.</li></ul>" },
+      { id: "razia", year: "1236–1240", title: "Razia Sultan", era: "Slave Dynasty", prompt: "First and only female Muslim ruler of Delhi", notes: "<ul><li>Daughter of Iltutmish; discarded purdah and led armies in battle.</li><li>Faced strong opposition from the Chahalgani nobles.</li></ul>" },
+      { id: "balban", year: "1266–1287", title: "Ghiyas-ud-din Balban", era: "Slave Dynasty", prompt: "Blood & Iron policy", notes: "<ul><li>Abolished the Forty (Chahalgani); introduced <strong>Sijda</strong> and <strong>Paibos</strong>.</li><li>Adopted the <strong>Blood and Iron</strong> policy and celebrated Persian festival <strong>Nauroz</strong>.</li></ul>" }
+    ]
+  },
+  {
+    id: "khilji-dynasty",
+    year: "1290–1320",
+    title: "Khilji Dynasty",
+    era: "Delhi Sultanate",
+    eraKey: "sultanate",
+    prompt: "Market reforms, standing army & southern campaigns",
+    notes: "<ul><li>Founded by <strong>Jalal-ud-din Khilji</strong>.</li><li>Peak reached under <strong>Alauddin Khilji</strong> with strict price controls and Deccan raids by Malik Kafur.</li></ul>",
+    children: [
+      { id: "alauddin-reforms", year: "1296–1316", title: "Alauddin's Reforms", era: "Khilji Dynasty", prompt: "Market control & military reforms", notes: "<ul><li>Introduced <strong>Dagh</strong> (branding horses) and <strong>Chehra</strong> (descriptive roll of soldiers).</li><li>Market control headed by <strong>Shahna-i-Mandi</strong> under <strong>Diwan-i-Riyasat</strong>.</li><li>Built <strong>Alai Darwaza</strong> and <strong>Siri Fort</strong>; patronized <strong>Amir Khusrau</strong>.</li></ul>" }
+    ]
+  },
+  {
+    id: "tughlaq-dynasty",
+    year: "1320–1414",
+    title: "Tughlaq Dynasty",
+    era: "Delhi Sultanate",
+    eraKey: "sultanate",
+    prompt: "Ambitious experiments, canal building & Timur's invasion",
+    notes: "<ul><li>Longest-ruling dynasty of the Delhi Sultanate.</li><li>Key rulers: <strong>Ghiyas-ud-din</strong>, <strong>Muhammad bin Tughlaq</strong>, and <strong>Firoz Shah Tughlaq</strong>.</li></ul>",
+    children: [
+      { id: "mbt", year: "1325–1351", title: "Muhammad bin Tughlaq", era: "Tughlaq Dynasty", prompt: "5 famous failed experiments", notes: "<ul><li>Capital transfer (Delhi → <strong>Daulatabad</strong>) and bronze/copper <strong>Token Currency</strong>.</li><li>Created agri-department <strong>Diwan-i-Kohi</strong>.</li><li><strong>Ibn Battuta</strong> (Morocco) visited his court (wrote <em>Rihla</em>).</li></ul>" },
+      { id: "fst", year: "1351–1388", title: "Firoz Shah Tughlaq", era: "Tughlaq Dynasty", prompt: "Canals, Jizya & welfare departments", notes: "<ul><li>Built extensive irrigation canals; imposed <strong>Jizya</strong> as a separate tax on Brahmins.</li><li>Set up <strong>Diwan-i-Khairat</strong> (charity), <strong>Diwan-i-Bandagan</strong> (slaves), and <strong>Dar-ul-Shifa</strong> (hospital).</li></ul>" },
+      { id: "timur-1398", year: "1398 CE", title: "Timur's Invasion", era: "Tughlaq Dynasty", prompt: "Sack of Delhi", notes: "<ul><li>Invaded during the reign of <strong>Nasir-ud-din Mahmud Tughlaq</strong>, severely weakening the Sultanate.</li></ul>" }
+    ]
+  },
+  {
+    id: "sayyid-lodi",
+    year: "1414–1526",
+    title: "Sayyid & Lodi Dynasties",
+    era: "Delhi Sultanate",
+    eraKey: "sultanate",
+    prompt: "Final phase of the Delhi Sultanate & founding of Agra",
+    notes: "<ul><li><strong>Sayyid (1414–1451):</strong> Founded by Khizr Khan.</li><li><strong>Lodi (1451–1526):</strong> First Afghan dynasty in India, founded by <strong>Bahlul Lodi</strong>.</li></ul>",
+    children: [
+      { id: "sikandar-lodi", year: "1489–1517", title: "Sikandar Lodi", era: "Lodi Dynasty", prompt: "Founded Agra (1504)", notes: "<ul><li>Founded <strong>Agra</strong> in 1504 and shifted the capital there in 1506.</li><li>Introduced the <strong>Gazz-i-Sikandari</strong> (32-digit land measurement yard).</li><li>Wrote Persian poetry under the pen name <em>Gulrukhi</em>.</li></ul>" }
+    ]
+  },
+  {
+    id: "vijayanagara-bahmani",
+    year: "1336–1565",
+    title: "Vijayanagara & Bahmani",
+    era: "Deccan & South",
+    eraKey: "south",
+    prompt: "Tungabhadra rivals, Hampi ruins & Krishnadevaraya",
+    notes: "<ul><li><strong>Vijayanagara (1336):</strong> Founded by <strong>Harihara I & Bukka I</strong> (Sangama dynasty).</li><li><strong>Bahmani (1347):</strong> Founded by <strong>Alauddin Bahman Shah</strong> (Hasan Gangu).</li></ul>",
+    children: [
+      { id: "krishnadevaraya", year: "1509–1529", title: "Krishnadevaraya", era: "Vijayanagara", prompt: "Tuluva dynasty golden age", notes: "<ul><li>Court adorned by <strong>Ashtadiggajas</strong> (8 Telugu poets including Tenali Rama).</li><li>Wrote <strong>Amuktamalyada</strong> (Telugu) and <em>Jambavati Kalyanam</em> (Sanskrit).</li><li>Built <strong>Vittala</strong> & Hazara Rama temples; Portuguese traveler Domingo Paes visited.</li></ul>" },
+      { id: "talikota-1565", year: "1565 CE", title: "Battle of Talikota", era: "Vijayanagara", prompt: "End of Vijayanagara glory", notes: "<ul><li>Combined Deccan Sultanates defeated Rama Raya, leading to the sack of Hampi.</li></ul>" }
+    ]
+  },
+  {
+    id: "bhakti-sufi",
+    year: "1400–1600",
+    title: "Bhakti & Sufi Movements",
+    era: "Cultural",
+    eraKey: "cultural",
+    prompt: "Devotional saints, syncretic traditions & vernacular literature",
+    notes: "<ul><li><strong>Saguna vs Nirguna Bhakti:</strong> Devotion with/without attributes.</li><li><strong>Sufi Orders:</strong> Chishti (Ajmer/Delhi) & Suhrawardi were most prominent in India.</li></ul>",
+    children: [
+      { id: "bhakti-saints", year: "15th–16th c.", title: "Key Bhakti Saints", era: "Bhakti", prompt: "Kabir, Nanak, Mirabai, Chaitanya", notes: "<ul><li><strong>Kabir:</strong> Nirguna saint (<em>Bijak</em>); opposed caste & ritualism.</li><li><strong>Guru Nanak (1469–1539):</strong> Founded Sikhism; emphasized <em>Ek Onkar</em>.</li><li><strong>Chaitanya Mahaprabhu:</strong> Popularized Krishna bhakti in Bengal.</li></ul>" },
+      { id: "sufi-saints", year: "12th–14th c.", title: "Chishti Sufi Saints", era: "Sufism", prompt: "Ajmer & Delhi silsila", notes: "<ul><li><strong>Khwaja Moinuddin Chishti:</strong> Settled in Ajmer (<em>Gharib Nawaz</em>).</li><li><strong>Nizamuddin Auliya:</strong> Based in Delhi; disciple Amir Khusrau.</li></ul>" }
+    ]
+  },
+  {
+    id: "babur",
+    year: "1526–1530",
+    title: "Babur",
+    era: "Mughal Empire",
+    eraKey: "mughal",
+    prompt: "Founder of the Mughal Empire in India",
+    notes: "<ul><li>Defeated Ibrahim Lodi using artillery & <strong>Tulughma</strong> tactics.</li><li>Autobiography: <strong>Tuzuk-i-Baburi (Baburnama)</strong> in Chagatai Turki.</li></ul>",
+    children: [
+      { id: "babur-battles", year: "1526–1529", title: "4 Major Battles", era: "Babur", prompt: "Panipat, Khanwa, Chanderi, Ghaghra", notes: "<ul><li><strong>1526:</strong> 1st Panipat (Ibrahim Lodi)</li><li><strong>1527:</strong> Khanwa (Rana Sanga)</li><li><strong>1528:</strong> Chanderi (Medini Rai)</li><li><strong>1529:</strong> Ghaghra (Mahmud Lodi / Afghans)</li></ul>" }
+    ]
+  },
+  {
+    id: "humayun",
+    year: "1530–1556",
+    title: "Humayun & Sher Shah",
+    era: "Mughal Empire",
+    eraKey: "mughal",
+    prompt: "Exile, Suri interregnum & administrative legacy",
+    notes: "<ul><li>Lost throne to <strong>Sher Shah Suri</strong> after Chausa (1539) and Kannauj/Bilgram (1540).</li><li>Returned in <strong>1555</strong> (Battle of Sirhind); biography <em>Humayun-nama</em> by sister Gulbadan Begum.</li></ul>",
+    children: [
+      { id: "sher-shah", year: "1540–1545", title: "Sher Shah Suri", era: "Suri Dynasty", prompt: "Rupiya, GT Road & land revenue", notes: "<ul><li>Introduced silver coin <strong>Rupiya</strong> and rebuilt <strong>Grand Trunk Road</strong> (Sadak-e-Azam).</li><li>Built <strong>Purana Qila</strong> in Delhi and mausoleum at <strong>Sasaram</strong> (Bihar).</li></ul>" }
+    ]
+  },
+  {
+    id: "akbar",
+    year: "1556–1605",
+    title: "Akbar",
+    era: "Mughal Empire",
+    eraKey: "mughal",
+    prompt: "Consolidation, Mansabdari, Sulh-i-Kul & Navratnas",
+    notes: "<ul><li>Won <strong>2nd Battle of Panipat (1556)</strong> against Hemu under Bairam Khan.</li><li>Greatest Mughal consolidator: blended Rajput alliance with strong bureaucracy.</li></ul>",
+    children: [
+      { id: "akbar-admin", year: "1570–1580", title: "Administration", era: "Akbar", prompt: "Mansabdari & Dahsala system", notes: "<ul><li><strong>Mansabdari System:</strong> Dual rank of <em>Zat</em> (personal status/salary) and <em>Sawar</em> (cavalrymen).</li><li><strong>Zabt / Dahsala (1580):</strong> 10-year average land revenue system designed by <strong>Raja Todar Mal</strong>.</li></ul>" },
+      { id: "akbar-reforms", year: "1564–1582", title: "Reforms & Religion", era: "Akbar", prompt: "Jizya abolition, Ibadat Khana, Din-i-Ilahi", notes: "<ul><li>Abolished pilgrimage tax (1563) and <strong>Jizya</strong> (1564).</li><li>Built <strong>Ibadat Khana</strong> (1575) at Fatehpur Sikri; issued <strong>Mahzar</strong> (1579).</li><li>Proclaimed <strong>Din-i-Ilahi (1582)</strong> based on <em>Sulh-i-Kul</em> (universal peace).</li></ul>" },
+      { id: "akbar-arch", year: "1565–1585", title: "Architecture", era: "Akbar", prompt: "Fatehpur Sikri & Buland Darwaza", notes: "<ul><li>Built <strong>Agra Fort</strong>, <strong>Buland Darwaza</strong> (Gujarat victory), <strong>Panch Mahal</strong>, and <strong>Humayun's Tomb</strong> (early Mughal style).</li></ul>" }
+    ]
+  },
+  {
+    id: "jahangir-shahjahan",
+    year: "1605–1658",
+    title: "Jahangir & Shah Jahan",
+    era: "Mughal Empire",
+    eraKey: "mughal",
+    prompt: "Golden age of Mughal painting & marble architecture",
+    notes: "<ul><li><strong>Jahangir (1605–27):</strong> Chain of Justice; peak of Mughal painting; British envoys Hawkins & Thomas Roe.</li><li><strong>Shah Jahan (1628–58):</strong> Golden age of Mughal architecture (Taj Mahal, Red Fort, Jama Masjid).</li></ul>",
+    children: [
+      { id: "jahangir-1605", year: "1605–1627", title: "Jahangir", era: "Mughal Empire", prompt: "Nur Jahan & English envoys", notes: "<ul><li>Autobiography: <strong>Tuzuk-i-Jahangiri</strong>.</li><li><strong>William Hawkins (1609)</strong> and <strong>Sir Thomas Roe (1615)</strong> visited his court.</li></ul>" },
+      { id: "shahjahan-1628", year: "1628–1658", title: "Shah Jahan", era: "Mughal Empire", prompt: "Taj Mahal, Shahjahanabad & Peacock Throne", notes: "<ul><li>Built <strong>Taj Mahal</strong> (Ustad Ahmad Lahauri), <strong>Red Fort</strong>, <strong>Jama Masjid</strong>, and <strong>Moti Masjid (Agra)</strong>.</li><li>Shifted capital from Agra to <strong>Delhi (Shahjahanabad)</strong>.</li></ul>" }
+    ]
+  },
+  {
+    id: "aurangzeb-marathas",
+    year: "1658–1707",
+    title: "Aurangzeb & Shivaji",
+    era: "Late Medieval",
+    eraKey: "late",
+    prompt: "Peak territorial extent, rise of Marathas & 1707 turning point",
+    notes: "<ul><li><strong>Aurangzeb (1658–1707):</strong> Called <em>Alamgir</em> / <em>Zinda Pir</em>; re-imposed <strong>Jizya (1679)</strong>; built Bibi ka Maqbara (Aurangabad).</li><li>His death in <strong>1707</strong> marks the traditional end of Medieval India.</li></ul>",
+    children: [
+      { id: "shivaji", year: "1627–1680", title: "Chhatrapati Shivaji", era: "Maratha Empire", prompt: "Coronation (1674) & Ashtapradhan", notes: "<ul><li>Treaty of Purandar (1665) with Jai Singh; crowned at <strong>Raigad (1674)</strong>.</li><li>Council of 8 ministers: <strong>Ashtapradhan</strong> (headed by <em>Peshwa</em>).</li><li>Taxes: <strong>Chauth</strong> (1/4) and <strong>Sardeshmukhi</strong> (1/10).</li></ul>" }
+    ]
+  }
+];
+
+const ERAS = [
+  { key: "all", label: "All (712–1707)", targetId: "early-invasions" },
+  { key: "early", label: "712–1192 Early", targetId: "early-invasions" },
+  { key: "south", label: "South & Deccan", targetId: "imperial-cholas" },
+  { key: "sultanate", label: "1206–1526 Sultanate", targetId: "slave-dynasty" },
+  { key: "cultural", label: "Bhakti & Sufi", targetId: "bhakti-sufi" },
+  { key: "mughal", label: "1526–1658 Mughals", targetId: "babur" },
+  { key: "late", label: "1658–1707 Late", targetId: "aurangzeb-marathas" }
+];
+
+const STORAGE_KEY = "chronorail_medieval_mastery_v1";
+let mastery = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+// Path of array indices: [mainIdx] or [mainIdx, childIdx, ...]
+let path = [0];
+
+function saveMastery() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(mastery));
+}
+
+function getAllNodesFlat(list = CHRONO_DATA, prefixPath = [], crumbs = []) {
+  let out = [];
+  list.forEach((n, idx) => {
+    const p = [...prefixPath, idx];
+    const c = [...crumbs, n.title];
+    out.push({ node: n, path: p, crumbs: c });
+    if (n.children && n.children.length) {
+      out = out.concat(getAllNodesFlat(n.children, p, c));
+    }
+  });
+  return out;
+}
+
+function getListAndNode(p = path) {
+  let list = CHRONO_DATA;
+  let node = null;
+  for (let i = 0; i < p.length; i++) {
+    node = list[p[i]];
+    if (i < p.length - 1) list = node.children || [];
+  }
+  return { list, idx: p[p.length - 1], node };
+}
+
+function getStatus(id) {
+  return mastery[id] || "unseen";
+}
+
+function setStatus(id, st) {
+  mastery[id] = st;
+  saveMastery();
+  render();
+}
+
+function render() {
+  const { list, idx, node } = getListAndNode(path);
+  const status = getStatus(node.id);
+  const isSub = path.length > 1;
+
+  // Breadcrumbs
+  const bcEl = document.getElementById("breadcrumbs");
+  bcEl.innerHTML = "";
+  let tempList = CHRONO_DATA;
+  path.forEach((seg, depth) => {
+    const item = tempList[seg];
+    if (depth > 0) bcEl.appendChild(document.createTextNode(" › "));
+    const btn = document.createElement("button");
+    btn.textContent = item.title;
+    if (depth === path.length - 1) btn.className = "current";
+    btn.onclick = () => { path = path.slice(0, depth + 1); render(); };
+    bcEl.appendChild(btn);
+    tempList = item.children || [];
+  });
+
+  // Progress count
+  const all = getAllNodesFlat();
+  const locked = all.filter(x => getStatus(x.node.id) === "locked").length;
+  document.getElementById("progressPill").innerHTML = `<strong>${locked}</strong> / ${all.length} locked`;
+
+  // Parent link
+  const pLink = document.getElementById("parentLink");
+  if (isSub) {
+    const parentInfo = getListAndNode(path.slice(0, -1));
+    pLink.style.display = "flex";
+    document.getElementById("btnParentTop").textContent = `↑ Back to ${parentInfo.node.title}`;
+  } else {
+    pLink.style.display = "none";
+  }
+
+  // Card
+  const card = document.getElementById("nodeCard");
+  card.className = `card status-${status}`;
+  document.getElementById("cardYear").textContent = node.year;
+  document.getElementById("cardEra").textContent = node.era || "";
+  document.getElementById("cardTitle").textContent = node.title;
+  document.getElementById("cardPrompt").textContent = node.prompt || "";
+  document.getElementById("cardNotes").innerHTML = node.notes || "";
+
+  document.querySelectorAll(".m-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.status === status);
+  });
+
+  // Sibling peeks
+  const prevPeek = document.getElementById("prevPeek");
+  const nextPeek = document.getElementById("nextPeek");
+  if (idx > 0) {
+    const pn = list[idx - 1];
+    prevPeek.classList.remove("empty");
+    prevPeek.innerHTML = `<div class="yr">${pn.year}</div><div class="nm">${pn.title}</div>`;
+    prevPeek.onclick = goPrev;
+  } else {
+    prevPeek.classList.add("empty");
+    prevPeek.innerHTML = `<div class="yr">—</div><div class="nm">Start</div>`;
+    prevPeek.onclick = null;
+  }
+  if (idx < list.length - 1) {
+    const nn = list[idx + 1];
+    nextPeek.classList.remove("empty");
+    nextPeek.innerHTML = `<div class="yr">${nn.year}</div><div class="nm">${nn.title}</div>`;
+    nextPeek.onclick = goNext;
+  } else {
+    nextPeek.classList.add("empty");
+    nextPeek.innerHTML = `<div class="yr">—</div><div class="nm">End</div>`;
+    nextPeek.onclick = null;
+  }
+
+  // Bottom buttons
+  document.getElementById("btnPrev").disabled = idx === 0;
+  document.getElementById("btnNext").disabled = idx === list.length - 1;
+
+  // Child branch tree
+  const cTree = document.getElementById("childrenTree");
+  const cChips = document.getElementById("branchChips");
+  if (node.children && node.children.length) {
+    cTree.style.display = "flex";
+    cChips.innerHTML = "";
+    node.children.forEach((ch, ci) => {
+      const btn = document.createElement("button");
+      btn.className = "b-chip";
+      const st = getStatus(ch.id);
+      btn.innerHTML = `<span class="b-dot ${st}"></span><span>${ch.title}</span>`;
+      btn.onclick = () => { path = [...path, ci]; render(); };
+      cChips.appendChild(btn);
+    });
+  } else {
+    cTree.style.display = "none";
+  }
+
+  // Corner mini-map & MAIN/SUB badge
+  const depthText = isSub ? `SUB • L${path.length - 1}` : "MAIN";
+  const depthCls = isSub ? "sub" : "main";
+  const mmBadge = document.getElementById("mmDepthBadge");
+  const modBadge = document.getElementById("modalDepthBadge");
+  mmBadge.textContent = depthText;
+  mmBadge.className = `depth-badge ${depthCls}`;
+  modBadge.textContent = depthText;
+  modBadge.className = `depth-badge ${depthCls}`;
+
+  const mmRail = document.getElementById("mmRail");
+  mmRail.innerHTML = "";
+  const rootIdx = path[0];
+  CHRONO_DATA.forEach((rn, ri) => {
+    const dot = document.createElement("div");
+    const st = getStatus(rn.id);
+    dot.className = `mm-dot ${st}`;
+    if (ri === rootIdx) {
+      dot.classList.add(isSub ? "active-sub" : "active");
+    }
+    mmRail.appendChild(dot);
+  });
+}
+
+function goPrev() {
+  const { idx } = getListAndNode(path);
+  if (idx > 0) { path[path.length - 1]--; render(); }
+}
+function goNext() {
+  const { list, idx } = getListAndNode(path);
+  if (idx < list.length - 1) { path[path.length - 1]++; render(); }
+}
+function goBack() {
+  if (path.length > 1) { path.pop(); render(); }
+}
+
+document.getElementById("btnPrev").onclick = goPrev;
+document.getElementById("btnNext").onclick = goNext;
+document.getElementById("btnParentTop").onclick = goBack;
+document.querySelectorAll(".m-btn").forEach(btn => {
+  btn.onclick = () => {
+    const { node } = getListAndNode(path);
+    setStatus(node.id, btn.dataset.status);
+  };
+});
+
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowLeft") goPrev();
+  else if (e.key === "ArrowRight") goNext();
+  else if (e.key === "Escape") { closeMap(); closeWheel(); }
+});
+
+/* Expanded Mini-Map Modal */
+const mapModal = document.getElementById("mapModal");
+const searchInput = document.getElementById("searchInput");
+
+function openMap() {
+  mapModal.classList.add("open");
+  renderModal();
+}
+function closeMap() {
+  mapModal.classList.remove("open");
+}
+document.getElementById("miniMap").onclick = openMap;
+document.getElementById("btnCloseMap").onclick = closeMap;
+mapModal.onclick = e => { if (e.target === mapModal) closeMap(); };
+
+function renderModal() {
+  const eraBox = document.getElementById("eraChips");
+  eraBox.innerHTML = "";
+  ERAS.forEach(er => {
+    const c = document.createElement("button");
+    c.className = "era-chip";
+    c.textContent = er.label;
+    c.onclick = () => {
+      const idx = CHRONO_DATA.findIndex(n => n.id === er.targetId);
+      if (idx >= 0) {
+        path = [idx];
+        render();
+        renderModal();
+        const el = document.querySelector(`.scrub-node[data-idx="${idx}"]`);
+        if (el) el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      }
+    };
+    eraBox.appendChild(c);
+  });
+
+  const scrub = document.getElementById("scrubTrack");
+  scrub.innerHTML = "";
+  CHRONO_DATA.forEach((rn, ri) => {
+    const div = document.createElement("div");
+    div.className = "scrub-node" + (ri === path[0] ? " active" : "");
+    div.dataset.idx = ri;
+    const st = getStatus(rn.id);
+    const chCount = (rn.children || []).length;
+    div.innerHTML = `<div class="sy">${rn.year}</div><div class="st">${rn.title}</div><div class="sm"><span class="b-dot ${st}"></span>${chCount ? chCount + " branches" : "leaf"}</div>`;
+    div.onclick = () => { path = [ri]; render(); closeMap(); };
+    scrub.appendChild(div);
+  });
+
+  renderSearchResults();
+}
+
+function renderSearchResults() {
+  const q = searchInput.value.trim().toLowerCase();
+  const box = document.getElementById("searchResults");
+  box.innerHTML = "";
+  if (!q) return;
+  const matches = getAllNodesFlat().filter(x =>
+    x.node.title.toLowerCase().includes(q) ||
+    x.node.year.toLowerCase().includes(q) ||
+    (x.node.prompt || "").toLowerCase().includes(q) ||
+    (x.node.notes || "").toLowerCase().includes(q)
+  );
+  if (!matches.length) {
+    box.innerHTML = `<div class="sr-item">No matching nodes found.</div>`;
+    return;
+  }
+  matches.slice(0, 20).forEach(m => {
+    const div = document.createElement("div");
+    div.className = "sr-item";
+    div.innerHTML = `<div><strong>${m.node.title}</strong><div class="sr-path">${m.crumbs.join(" › ")}</div></div><span class="year-badge">${m.node.year}</span>`;
+    div.onclick = () => { path = m.path; render(); closeMap(); };
+    box.appendChild(div);
+  });
+}
+searchInput.oninput = renderSearchResults;
+
+/* Fixed Dead-Center Kando-Style Radial Wheel + Horizontal Swipe */
+const swipeArea = document.getElementById("swipeArea");
+const wheelOverlay = document.getElementById("wheelOverlay");
+const wheelSlicesEl = document.getElementById("wheelSlices");
+const wheelSvg = document.getElementById("wheelSvg");
+const wheelHub = document.getElementById("wheelHub");
+
+let pointerDown = false;
+let startX = 0, startY = 0;
+let holdTimer = null;
+let wheelOpen = false;
+let wheelActions = [];
+let activeSliceIdx = -1;
+
+function buildWheelActions() {
+  const { list, idx, node } = getListAndNode(path);
+  const actions = [];
+  if (node.children && node.children.length) {
+    node.children.forEach((ch, ci) => {
+      actions.push({ label: ch.title, run: () => { path = [...path, ci]; render(); } });
+    });
+  }
+  if (path.length > 1) {
+    actions.push({ label: "← Back", isBack: true, run: goBack });
+  }
+  if (actions.length < 4) {
+    if (idx > 0) actions.push({ label: "← Prev", run: goPrev });
+    if (idx < list.length - 1) actions.push({ label: "Next →", run: goNext });
+    actions.push({ label: "Amber • Shaky", run: () => setStatus(node.id, "shaky") });
+    actions.push({ label: "Green • Locked", run: () => setStatus(node.id, "locked") });
+  }
+  return actions.slice(0, 8);
+}
+
+function openWheel() {
+  wheelActions = buildWheelActions();
+  wheelOpen = true;
+  activeSliceIdx = -1;
+  wheelOverlay.classList.add("open");
+  wheelSlicesEl.innerHTML = "";
+  wheelSvg.innerHTML = "";
+
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+  const radius = Math.min(cx, cy) * 0.62;
+  const clampedR = Math.max(105, Math.min(148, radius));
+
+  wheelActions.forEach((act, i) => {
+    const angle = (-Math.PI / 2) + (i * 2 * Math.PI / wheelActions.length);
+    const x = cx + Math.cos(angle) * clampedR;
+    const y = cy + Math.sin(angle) * clampedR;
+    const btn = document.createElement("div");
+    btn.className = "wheel-slice" + (act.isBack ? " back" : "");
+    btn.style.left = x + "px";
+    btn.style.top = y + "px";
+    btn.textContent = act.label;
+    btn.dataset.idx = i;
+    btn.dataset.angle = angle;
+    btn.onclick = e => {
+      e.stopPropagation();
+      act.run();
+      closeWheel();
+    };
+    wheelSlicesEl.appendChild(btn);
+  });
+}
+
+function closeWheel() {
+  wheelOpen = false;
+  activeSliceIdx = -1;
+  wheelOverlay.classList.remove("open");
+  wheelSvg.innerHTML = "";
+}
+
+function updateWheelVector(curX, curY) {
+  const dx = curX - startX;
+  const dy = curY - startY;
+  const dist = Math.hypot(dx, dy);
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+
+  wheelSvg.innerHTML = "";
+  if (dist < 18) {
+    activeSliceIdx = -1;
+    wheelHub.innerHTML = "Drag to<br>Select";
+    document.querySelectorAll(".wheel-slice").forEach(el => el.classList.remove("active"));
+    return;
+  }
+
+  const angle = Math.atan2(dy, dx);
+  const lineLen = Math.min(dist, 130);
+  const tx = cx + Math.cos(angle) * lineLen;
+  const ty = cy + Math.sin(angle) * lineLen;
+
+  const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+  line.setAttribute("x1", cx);
+  line.setAttribute("y1", cy);
+  line.setAttribute("x2", tx);
+  line.setAttribute("y2", ty);
+  line.setAttribute("stroke", "#38bdf8");
+  line.setAttribute("stroke-width", "3");
+  line.setAttribute("stroke-linecap", "round");
+  wheelSvg.appendChild(line);
+
+  let bestIdx = -1;
+  let bestDiff = Infinity;
+  document.querySelectorAll(".wheel-slice").forEach((el, i) => {
+    const sa = parseFloat(el.dataset.angle);
+    let diff = Math.abs(angle - sa);
+    if (diff > Math.PI) diff = 2 * Math.PI - diff;
+    if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+    el.classList.remove("active");
+  });
+
+  if (bestIdx >= 0) {
+    activeSliceIdx = bestIdx;
+    const activeEl = wheelSlicesEl.children[bestIdx];
+    activeEl.classList.add("active");
+    wheelHub.textContent = wheelActions[bestIdx].label;
+  }
+}
+
+document.getElementById("btnWheel").onclick = () => {
+  startX = window.innerWidth / 2;
+  startY = window.innerHeight / 2;
+  openWheel();
+};
+wheelOverlay.onclick = e => { if (e.target === wheelOverlay) closeWheel(); };
+
+swipeArea.addEventListener("pointerdown", e => {
+  if (e.target.closest("button, .sibling-peek, .b-chip, .notes")) return;
+  pointerDown = true;
+  startX = e.clientX;
+  startY = e.clientY;
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => {
+    if (pointerDown) openWheel();
+  }, 220);
+});
+
+window.addEventListener("pointermove", e => {
+  if (!pointerDown) return;
+  if (wheelOpen) {
+    updateWheelVector(e.clientX, e.clientY);
+  } else {
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.hypot(dx, dy) > 16) clearTimeout(holdTimer);
+  }
+});
+
+window.addEventListener("pointerup", e => {
+  if (!pointerDown) return;
+  pointerDown = false;
+  clearTimeout(holdTimer);
+  if (wheelOpen) {
+    if (activeSliceIdx >= 0 && wheelActions[activeSliceIdx]) {
+      wheelActions[activeSliceIdx].run();
+    }
+    closeWheel();
+    return;
+  }
+  const dx = e.clientX - startX;
+  const dy = e.clientY - startY;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+    if (dx < 0) goNext();
+    else goPrev();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
